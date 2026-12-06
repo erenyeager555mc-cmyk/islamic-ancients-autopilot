@@ -107,6 +107,19 @@ def save_used_topic(title: str):
     HISTORY_FILE.write_text(json.dumps(used, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def extract_json(text: str) -> dict:
+    """Safely parse JSON even if a fallback model wraps it in markdown code fences."""
+    cleaned = text.strip()
+    m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, re.S)
+    if m:
+        cleaned = m.group(1)
+    else:
+        s, e = cleaned.find("{"), cleaned.rfind("}")
+        if s >= 0 and e > s:
+            cleaned = cleaned[s:e + 1]
+    return json.loads(cleaned)
+
+
 def generate_verified_package(duration_minutes: int = 6) -> dict:
     used = load_used_topics()
     target_words = duration_minutes * 145
@@ -136,7 +149,7 @@ Return ONLY valid JSON with:
 }}
 Only include sources that truly contain this story (book must be one of: bukhari, muslim, abudawud, tirmidhi)."""
 
-    topic_info = json.loads(call_free_llm(topic_prompt, json_mode=True))
+    topic_info = extract_json(call_free_llm(topic_prompt, json_mode=True))
 
     # Step 1B: Phase 1 live source verification
     verified_texts = []
@@ -198,7 +211,7 @@ Return ONLY valid JSON:
 }}
 CRITICAL: 'scenes' MUST contain one entry per sentence (length {len(sentences)}) with distinct actions/camera variations matching each spoken line."""
 
-    pkg = json.loads(call_free_llm(sb_prompt, json_mode=True))
+    pkg = extract_json(call_free_llm(sb_prompt, json_mode=True))
     pkg["topic_info"] = topic_info
     pkg["sentences"] = sentences
     pkg["verified_evidence"] = verified_texts
