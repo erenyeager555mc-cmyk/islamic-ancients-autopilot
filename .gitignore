@@ -1,0 +1,10 @@
+.env
+config/client_secrets.json
+config/youtube_token.json
+project/
+output/*.mp4
+output/*.png
+output/*.jpg
+output/*.log
+__pycache__/
+*.pyc
