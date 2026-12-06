@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Islamic Ancients — Live Automation Status</title>
+  <style>
+    :root {
+      --bg: #080d12;
+      --card: #101822;
+      --card-border: #1e2a38;
+      --text: #eef3f8;
+      --muted: #90a4b8;
+      --green: #22c55e;
+      --green-dark: #15803d;
+      --green-glow: rgba(34, 197, 94, 0.35);
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #10202e 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 18px 48px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .title-group h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 3px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      border: 1px solid transparent;
+    }
+
+    .badge-live {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    .badge-warn {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .badge-dead {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .dot.pulse {
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    /* BIG PROGRESS HERO */
+    .progress-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .pct-done {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--green);
+      letter-spacing: -0.03em;
+    }
+
+    .pct-done.failed { color: var(--red); }
+
+    .pct-rem {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .pct-rem span {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 1rem;
+    }
+
+    .big-track {
+      width: 100%;
+      height: 52px;
+      background: #0b1118;
+      border: 2px solid #223244;
+      border-radius: 999px;
+      padding: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .big-fill {
+      height: 100%;
+      width: 0%;
+      min-width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green-dark) 0%, var(--green) 55%, #4ade80 100%);
+      box-shadow: 0 0 24px var(--green-glow);
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .big-fill.active::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        transparent 25%,
+        rgba(255, 255, 255, 0.25) 50%,
+        transparent 75%
+      );
+      animation: shimmer 2.2s infinite linear;
+    }
+
+    .big-fill.failed {
+      background: linear-gradient(90deg, #991b1b 0%, var(--red) 100%);
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.4);
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .bar-overlay-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+      padding: 0 16px;
+      text-align: center;
+    }
+
+    .status-note {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .countdown-pill {
+      background: #0d1520;
+      border: 1px solid #223244;
+      padding: 6px 12px;
+      border-radius: 10px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    /* STEPS */
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .steps-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .step-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      background: #0c121a;
+      border: 1px solid #1b2735;
+      font-size: 0.92rem;
+    }
+
+    .step-name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+    }
+
+    .step-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .tag-done { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .tag-run { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    .tag-wait { background: rgba(144, 164, 184, 0.14); color: var(--muted); }
+    .tag-fail { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .tag-cancel { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .list-item {
+      padding: 10px 0;
+      border-bottom: 1px solid #1a2533;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .list-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .list-item:first-child { padding-top: 0; }
+
+    .muted { color: var(--muted); font-size: 0.84rem; }
+
+    a {
+      color: var(--blue);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn {
+      background: #172330;
+      color: var(--text);
+      border: 1px solid #293c50;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #1e2e40; }
+
+    .links-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 560px) {
+      .pct-done { font-size: 2rem; }
+      .big-track { height: 44px; }
+      .card { padding: 18px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <!-- HEADER -->
+    <section class="card top-bar">
+      <div class="title-group">
+        <h1>The Islamic Ancients — Live Autopilot Monitor</h1>
+        <p class="subtitle">Read-only monitor · Never triggers or disturbs your daily 5:00 PM – 7:15 PM IST automation</p>
+      </div>
+      <div id="liveBadge" class="badge badge-warn">
+        <span class="dot"></span>
+        <span>Checking workflow...</span>
+      </div>
+    </section>
+
+    <!-- BIG GREEN PROGRESS BAR -->
+    <section class="card">
+      <div class="progress-header">
+        <div id="pctDone" class="pct-done">0% Done</div>
+        <div id="pctRem" class="pct-rem">100% <span>Remaining</span></div>
+      </div>
+
+      <div class="big-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+        <div id="bigFill" class="big-fill"></div>
+        <div id="barText" class="bar-overlay-text">Loading live GitHub status...</div>
+      </div>
+
+      <div class="status-note">
+        <div id="statusSummary">Checking GitHub Actions and RSS feed...</div>
+        <div id="countdownPill" class="countdown-pill">Next run (IST): --</div>
+      </div>
+    </section>
+
+    <!-- STEP BREAKDOWN -->
+    <section class="card">
+      <div class="section-title">
+        <span>Today's Pipeline Breakdown</span>
+        <span id="runLinkHolder" class="muted"></span>
+      </div>
+      <div id="stepsGrid" class="steps-grid"></div>
+    </section>
+
+    <!-- RECENT RUNS & PUBLISHED FEED -->
+    <section class="two-col">
+      <div class="card">
+        <div class="section-title">Recent GitHub Runs</div>
+        <div id="runsList" class="muted">Loading...</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Latest Videos in feed.xml (For Zapier)</div>
+        <div id="feedList" class="muted">Loading...</div>
+      </div>
+    </section>
+
+    <!-- FOOTER / READ-ONLY CONTROLS -->
+    <section class="card actions-row">
+      <div class="links-row">
+        <a href="https://github.com/erenyeager555mc-cmyk/islamic-ancients-autopilot/actions" target="_blank" rel="noopener">GitHub Actions</a>
+        <a href="https://zapier.com/workflow/01a24a7d-b1ec-7649-a7dc-962c2067f5ad" target="_blank" rel="noopener">Zapier Workflow</a>
+        <a href="https://raw.githubusercontent.com/erenyeager555mc-cmyk/islamic-ancients-autopilot/main/feed.xml" target="_blank" rel="noopener">Raw feed.xml</a>
+        <a href="https://www.youtube.com/@TheIslamicAncients" target="_blank" rel="noopener">YouTube Channel</a>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <span id="metaInfo" class="muted">Auto-refresh every 2 min</span>
+        <button id="refreshBtn" class="btn" type="button">Refresh Now</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const REPO = "erenyeager555mc-cmyk/islamic-ancients-autopilot";
+    const WORKFLOW_FILE = "daily_video.yml";
+    const REFRESH_MS = 120000; // 2 min -> stays well within GitHub's 60 req/hr unauthenticated limit
+
+    const PIPELINE_STEPS = [
+      { key: "Checkout repository", label: "1. Checkout repository", pct: 4 },
+      { key: "Set up Python 3.12", label: "2. Set up Python 3.12", pct: 7 },
+      { key: "Install FFmpeg and Devanagari fonts", label: "3. Install FFmpeg & Hindi/Devanagari fonts", pct: 12 },
+      { key: "Install Python dependencies", label: "4. Install Python dependencies", pct: 18 },
+      { key: "Generate 6-min video, release to GitHub, and update feed.xml", label: "5. Produce 6-min video, wait for 7:00 PM IST & create Release", pct: 92 },
+      { key: "Commit updated feed.xml and used_topics.json", label: "6. Push feed.xml update (triggers Zapier RSS -> YouTube by 7:15 PM)", pct: 100 }
+    ];
+
+    function istDateParts(date = new Date()) {
+      const fmt = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      });
+      const parts = {};
+      for (const p of fmt.formatToParts(date)) {
+        parts[p.type] = p.value;
+      }
+      return {
+        dateStr: `${parts.year}-${parts.month}-${parts.day}`,
+        hour: Number(parts.hour),
+        minute: Number(parts.minute),
+        second: Number(parts.second),
+        timeStr: `${parts.hour}:${parts.minute}:${parts.second}`
+      };
+    }
+
+    function escHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtIstTime(iso) {
+      if (!iso) return "--";
+      return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+      }).format(new Date(iso)) + " IST";
+    }
+
+    function updateCountdown(todayCompleted) {
+      const now = new Date();
+      const ist = istDateParts(now);
+      // Compute ms until next 17:00:00 IST using fixed UTC+05:30 offset
+      const nowIstMs = now.getTime() + 19800000;
+      const nowIstDate = new Date(nowIstMs);
+      let targetIstMs = Date.UTC(
+        nowIstDate.getUTCFullYear(),
+        nowIstDate.getUTCMonth(),
+        nowIstDate.getUTCDate(),
+        17, 0, 0
+      );
+      if (nowIstMs >= targetIstMs || todayCompleted) {
+        // After 5 PM IST (or today already done), point to tomorrow's 5:00 PM IST if not actively running
+        if (nowIstMs >= targetIstMs) {
+          targetIstMs += 86400000;
+        }
+      }
+      const diff = Math.max(0, targetIstMs - nowIstMs);
+      const hrs = Math.floor(diff / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+      document.getElementById("countdownPill").textContent =
+        `Next 5:00 PM IST window: ${hrs}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s · IST ${ist.timeStr}`;
+    }
+
+    function setProgress(pct, label, summary, { active = false, failed = false } = {}) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      const rem = 100 - clamped;
+
+      const doneEl = document.getElementById("pctDone");
+      doneEl.textContent = `${clamped}% Done`;
+      doneEl.className = failed ? "pct-done failed" : "pct-done";
+
+      document.getElementById("pctRem").innerHTML = `${rem}% <span>Remaining</span>`;
+
+      const bar = document.getElementById("progressBar");
+      bar.setAttribute("aria-valuenow", String(clamped));
+
+      const fill = document.getElementById("bigFill");
+      fill.style.width = `${clamped}%`;
+      fill.className = "big-fill" + (active ? " active" : "") + (failed ? " failed" : "");
+
+      document.getElementById("barText").textContent = label;
+      document.getElementById("statusSummary").textContent = summary;
+    }
+
+    function renderSteps(stepStatuses) {
+      const grid = document.getElementById("stepsGrid");
+      grid.innerHTML = "";
+      for (const def of PIPELINE_STEPS) {
+        const st = stepStatuses[def.key] || { state: "wait", text: "Waiting" };
+        const row = document.createElement("div");
+        row.className = "step-row";
+
+        const left = document.createElement("div");
+        left.className = "step-name";
+        left.textContent = def.label;
+
+        const right = document.createElement("span");
+        right.className = `step-tag tag-${st.state}`;
+        right.textContent = st.text;
+
+        row.appendChild(left);
+        row.appendChild(right);
+        grid.appendChild(row);
+      }
+    }
+
+    function parseFeed(xmlText) {
+      const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+      const items = Array.from(doc.querySelectorAll("channel > item"));
+      return items.map((it) => ({
+        title: it.querySelector("title")?.textContent || "Untitled",
+        pubDate: it.querySelector("pubDate")?.textContent || "",
+        guid: it.querySelector("guid")?.textContent || "",
+        videoUrl: it.querySelector("enclosure")?.getAttribute("url") || ""
+      }));
+    }
+
+    let lastTodayDone = false;
+
+    async function refresh() {
+      const btn = document.getElementById("refreshBtn");
+      btn.disabled = true;
+      btn.textContent = "Refreshing...";
+
+      try {
+        const [wfRes, runsRes, feedRes] = await Promise.all([
+          fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW_FILE}`),
+          fetch(`https://api.github.com/repos/${REPO}/actions/runs?per_page=8`),
+          fetch(`https://raw.githubusercontent.com/${REPO}/main/feed.xml?t=${Date.now()}`)
+        ]);
+
+        const rateRem = runsRes.headers.get("X-RateLimit-Remaining");
+        if (!wfRes.ok || !runsRes.ok) {
+          throw new Error(`GitHub API HTTP ${runsRes.status}`);
+        }
+
+        const wf = await wfRes.json();
+        const runsJson = await runsRes.json();
+        const feedItems = feedRes.ok ? parseFeed(await feedRes.text()) : [];
+
+        // 1. Live automation badge
+        const badge = document.getElementById("liveBadge");
+        if (wf.state === "active") {
+          badge.className = "badge badge-live";
+          badge.innerHTML = `<span class="dot pulse"></span><span>LIVE · Daily 5:00 PM – 7:15 PM IST</span>`;
+        } else {
+          badge.className = "badge badge-dead";
+          badge.innerHTML = `<span class="dot"></span><span>PAUSED / ${wf.state.toUpperCase()}</span>`;
+        }
+
+        // 2. Determine today's state in IST
+        const todayIst = istDateParts().dateStr;
+        const allRuns = (runsJson.workflow_runs || []).filter(
+          (r) => r.workflow_id === wf.id || r.path === `.github/workflows/${WORKFLOW_FILE}`
+        );
+
+        const activeRun = allRuns.find((r) => r.status === "in_progress" || r.status === "queued");
+        const todayRuns = allRuns.filter((r) => istDateParts(new Date(r.created_at)).dateStr === todayIst);
+        const todaySuccessRun = todayRuns.find((r) => r.status === "completed" && r.conclusion === "success");
+        const todayFailedRun = todayRuns.find((r) => r.status === "completed" && r.conclusion === "failure");
+        const todayFeedItem = feedItems.find(
+          (f) => f.pubDate && istDateParts(new Date(f.pubDate)).dateStr === todayIst
+        );
+
+        const stepStatuses = {};
+        const runLinkHolder = document.getElementById("runLinkHolder");
+
+        if (activeRun) {
+          lastTodayDone = false;
+          runLinkHolder.innerHTML = `<a href="${activeRun.html_url}" target="_blank" rel="noopener">Run #${activeRun.run_number} (${activeRun.event})</a>`;
+
+          if (activeRun.status === "queued") {
+            setProgress(5, "5% · Runner queued in GitHub Actions", `Queued since ${fmtIstTime(activeRun.created_at)}`, { active: true });
+          } else {
+            const jobsRes = await fetch(activeRun.jobs_url);
+            const jobsJson = jobsRes.ok ? await jobsRes.json() : { jobs: [] };
+            const job = (jobsJson.jobs || [])[0];
+            const steps = job?.steps || [];
+
+            let pct = 5;
+            let currentDesc = "Starting workflow...";
+
+            for (const def of PIPELINE_STEPS) {
+              const s = steps.find((x) => x.name === def.key);
+              if (!s) {
+                stepStatuses[def.key] = { state: "wait", text: "Waiting" };
+                continue;
+              }
+              if (s.status === "completed" && s.conclusion === "success") {
+                stepStatuses[def.key] = { state: "done", text: "Done" };
+                pct = Math.max(pct, def.pct);
+              } else if (s.status === "in_progress") {
+                stepStatuses[def.key] = { state: "run", text: "Running" };
+                if (def.key.startsWith("Generate 6-min video")) {
+                  // Estimate smooth progress inside the 5:00 PM -> 7:00 PM IST step window (18% -> 88% cap until step completes)
+                  const startMs = new Date(s.started_at).getTime();
+                  const nowMs = Date.now();
+                  const nowIstMs = nowMs + 19800000;
+                  const nowIstDate = new Date(nowIstMs);
+                  const target7pmUtcMs = Date.UTC(
+                    nowIstDate.getUTCFullYear(),
+                    nowIstDate.getUTCMonth(),
+                    nowIstDate.getUTCDate(),
+                    19, 0, 0
+                  ) - 19800000;
+                  const span = Math.max(20 * 60000, target7pmUtcMs - startMs);
+                  const frac = Math.max(0.05, Math.min(0.95, (nowMs - startMs) / span));
+                  pct = Math.round(18 + frac * 70);
+                  currentDesc = "Rendering video / waiting for 7:00 PM IST release window...";
+                } else {
+                  currentDesc = def.label;
+                }
+              } else if (s.conclusion === "failure") {
+                stepStatuses[def.key] = { state: "fail", text: "Failed" };
+              }
+            }
+
+            setProgress(pct, `${pct}% · ${currentDesc}`, `Started ${fmtIstTime(activeRun.created_at)}`, { active: true });
+          }
+        } else if (todaySuccessRun || todayFeedItem) {
+          lastTodayDone = true;
+          for (const def of PIPELINE_STEPS) {
+            stepStatuses[def.key] = { state: "done", text: "Done" };
+          }
+          if (todaySuccessRun) {
+            runLinkHolder.innerHTML = `<a href="${todaySuccessRun.html_url}" target="_blank" rel="noopener">Run #${todaySuccessRun.run_number} Succeeded</a>`;
+          }
+          const doneTime = todayFeedItem ? fmtIstTime(todayFeedItem.pubDate) : fmtIstTime(todaySuccessRun.updated_at);
+          setProgress(
+            100,
+            "100% · Today's video published to feed.xml!",
+            `Published ${doneTime} · Zapier uploads to @TheIslamicAncients within 15 min`
+          );
+        } else if (todayFailedRun) {
+          lastTodayDone = false;
+          runLinkHolder.innerHTML = `<a href="${todayFailedRun.html_url}" target="_blank" rel="noopener">Run #${todayFailedRun.run_number} Failed</a>`;
+          const jobsRes = await fetch(todayFailedRun.jobs_url);
+          const jobsJson = jobsRes.ok ? await jobsRes.json() : { jobs: [] };
+          const steps = (jobsJson.jobs || [])[0]?.steps || [];
+          let pct = 0;
+          let failedLabel = "Workflow failed";
+          for (const def of PIPELINE_STEPS) {
+            const s = steps.find((x) => x.name === def.key);
+            if (!s) {
+              stepStatuses[def.key] = { state: "wait", text: "Skipped" };
+            } else if (s.conclusion === "success") {
+              stepStatuses[def.key] = { state: "done", text: "Done" };
+              pct = def.pct;
+            } else if (s.conclusion === "failure") {
+              stepStatuses[def.key] = { state: "fail", text: "Failed" };
+              failedLabel = def.label;
+            } else {
+              stepStatuses[def.key] = { state: "wait", text: s.conclusion || "Stopped" };
+            }
+          }
+          setProgress(pct, `Stopped at ${pct}% (${failedLabel})`, `Failed at ${fmtIstTime(todayFailedRun.updated_at)} — click run link to inspect`, { failed: true });
+        } else {
+          lastTodayDone = false;
+          runLinkHolder.textContent = "No active run right now";
+          for (const def of PIPELINE_STEPS) {
+            stepStatuses[def.key] = { state: "wait", text: "Scheduled" };
+          }
+          const cancelledToday = todayRuns.find((r) => r.conclusion === "cancelled");
+          const msg = cancelledToday
+            ? `No automated upload today (manual run #${cancelledToday.run_number} was cancelled). Next scheduled run starts 5:00 PM IST.`
+            : `Waiting for the daily 5:00 PM – 7:15 PM IST automated window.`;
+          setProgress(0, "0% Done · Waiting for 5:00 PM IST run", msg);
+        }
+
+        renderSteps(stepStatuses);
+
+        // 3. Recent runs list
+        const runsList = document.getElementById("runsList");
+        if (!allRuns.length) {
+          runsList.innerHTML = `<div class="muted">No runs recorded yet. First scheduled run starts at 5:00 PM IST.</div>`;
+        } else {
+          runsList.innerHTML = allRuns.slice(0, 5).map((r) => {
+            const st = r.status === "completed" ? r.conclusion : r.status;
+            const tagCls =
+              st === "success" ? "tag-done" :
+              st === "in_progress" || st === "queued" ? "tag-run" :
+              st === "failure" ? "tag-fail" : "tag-cancel";
+            return `
+              <div class="list-item">
+                <div>
+                  <a href="${r.html_url}" target="_blank" rel="noopener">#${r.run_number} · ${r.event}</a>
+                  <div class="muted">${fmtIstTime(r.created_at)}</div>
+                </div>
+                <span class="step-tag ${tagCls}">${st}</span>
+              </div>
+            `;
+          }).join("");
+        }
+
+        // 4. RSS Feed items
+        const feedList = document.getElementById("feedList");
+        if (!feedItems.length) {
+          feedList.innerHTML = `<div class="muted">feed.xml is clean and ready — no automated items published yet.</div>`;
+        } else {
+          feedList.innerHTML = feedItems.slice(0, 5).map((f) => `
+            <div class="list-item">
+              <div>
+                <div>${escHtml(f.title)}</div>
+                <div class="muted">${escHtml(fmtIstTime(f.pubDate))}</div>
+              </div>
+              ${f.videoUrl ? `<a href="${escHtml(f.videoUrl)}" target="_blank" rel="noopener">MP4</a>` : ""}
+            </div>
+          `).join("");
+        }
+
+        updateCountdown(lastTodayDone);
+        document.getElementById("metaInfo").textContent =
+          `Updated ${istDateParts().timeStr} IST · API quota left: ${rateRem ?? "?"}/60 · Auto-refresh 2m`;
+      } catch (err) {
+        document.getElementById("statusSummary").textContent = `Check paused (${err.message}). Click Refresh Now to retry.`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Refresh Now";
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", refresh);
+    refresh();
+    setInterval(refresh, REFRESH_MS);
+    setInterval(() => updateCountdown(lastTodayDone), 1000);
+  </script>
+</body>
+</html>
