@@ -1,15 +1,10 @@
-name: Daily Islamic Ancients Autopilot (7 PM IST)
+name: Daily Islamic Ancients Autopilot
 
 on:
   schedule:
-    # 13:10 UTC = 18:40 IST (starts rendering 20 mins early so video publishes at 19:00 IST sharp)
+    # 13:10 UTC = 18:40 IST (starts rendering early so release hits feed.xml at 7:00 PM IST sharp)
     - cron: '10 13 * * *'
   workflow_dispatch:
-    inputs:
-      minutes:
-        description: 'Target video length in minutes'
-        required: false
-        default: '6'
 
 permissions:
   contents: write
@@ -18,13 +13,6 @@ jobs:
   produce-and-release:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      TZ: Asia/Kolkata
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-      ELEVENLABS_VOICE_ID: pNInz6obpgDQGcFmaJgB
 
     steps:
       - name: Checkout repository
@@ -38,18 +26,26 @@ jobs:
       - name: Install FFmpeg and Devanagari fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-extra
 
       - name: Install Python dependencies
-        run: pip install -r requirements.txt
-
-      - name: Generate video, release to GitHub, and update feed.xml
         run: |
-          MINS="${{ github.event.inputs.minutes || '6' }}"
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate 6-min video, release to GitHub, and update feed.xml
+        env:
+          TZ: Asia/Kolkata
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: pNInz6obpgDQGcFmaJgB
+        run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            python auto_bot.py --minutes "$MINS" --workers 4 --publish-rss --wait-until 19:00
+            python auto_bot.py --minutes 6 --workers 4 --publish-rss --wait-until 19:00
           else
-            python auto_bot.py --minutes "$MINS" --workers 4 --publish-rss
+            python auto_bot.py --minutes 6 --workers 4 --publish-rss
           fi
 
       - name: Commit updated feed.xml and used_topics.json
@@ -57,4 +53,4 @@ jobs:
           git config user.name "IslamicAncientsBot"
           git config user.email "bot@users.noreply.github.com"
           git add feed.xml config/used_topics.json
-          git diff --staged --quiet || git commit -m "chore: publish daily video feed" && git push
+          git diff --staged --quiet || (git commit -m "chore: publish daily video feed" && git push)
