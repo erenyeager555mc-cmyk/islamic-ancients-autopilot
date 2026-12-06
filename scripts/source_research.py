@@ -60,15 +60,18 @@ def call_free_llm(prompt: str, json_mode: bool = False) -> str:
         client = genai.Client(api_key=gemini_key)
         cfg = {"response_mime_type": "application/json"} if json_mode else {}
         last_err = None
-        for mdl in ("gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-2.5-flash"):
+        for mdl in ("gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-4-hydrogen", "gemma-4-31b-it"):
             try:
+                print(f"[Gemini] Calling {mdl}...", flush=True)
                 resp = client.models.generate_content(
                     model=mdl,
                     contents=prompt,
                     config=cfg,
                 )
-                return resp.text
+                if resp.text:
+                    return resp.text
             except Exception as exc:
+                print(f"[Gemini] {mdl} failed: {str(exc).splitlines()[0][:160]}", flush=True)
                 last_err = exc
         raise last_err
 
