@@ -2,12 +2,23 @@ name: Daily Islamic Ancients Autopilot
 
 on:
   schedule:
-    # 11:30 UTC = 17:00 IST (5:00 PM IST start; renders early, publishes at 7:00 PM IST so Zapier uploads within 5:00–7:15 PM IST window)
-    - cron: '30 11 * * *'
+    # 11:17 UTC = 16:47 IST (off-peak minute to avoid :00/:30 queue drops; waits until 7:00 PM IST)
+    - cron: '17 11 * * *'
+  repository_dispatch:
+    types: [daily-video]
   workflow_dispatch:
+    inputs:
+      wait_until:
+        description: 'Optional HH:MM IST target before publishing (e.g. 19:00 for 7:00 PM IST; blank = publish immediately)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
+
+concurrency:
+  group: daily-islamic-ancients-video
+  cancel-in-progress: false
 
 jobs:
   produce-and-release:
@@ -42,8 +53,24 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           ELEVENLABS_VOICE_ID: pNInz6obpgDQGcFmaJgB
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            python auto_bot.py --minutes 6 --workers 4 --publish-rss --wait-until 19:00
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            ALREADY_DONE=$(python -c "import datetime, email.utils, xml.etree.ElementTree as ET; from zoneinfo import ZoneInfo; ist = ZoneInfo('Asia/Kolkata'); today = datetime.datetime.now(ist).date(); items = ET.parse('feed.xml').findall('./channel/item'); pubs = [i.findtext('pubDate') for i in items if i.findtext('pubDate')]; print('1' if any((email.utils.parsedate_to_datetime(p).replace(tzinfo=datetime.timezone.utc) if email.utils.parsedate_to_datetime(p).tzinfo is None else email.utils.parsedate_to_datetime(p)).astimezone(ist).date() == today for p in pubs) else '0')")
+            if [ "$ALREADY_DONE" = "1" ]; then
+              echo "Today's automated video is already in feed.xml — skipping duplicate run."
+              exit 0
+            fi
+          fi
+
+          WAIT_TARGET="${{ github.event.inputs.wait_until }}"
+          if [ -z "$WAIT_TARGET" ] && { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "repository_dispatch" ]; }; then
+            WAIT_TARGET="${{ github.event.client_payload.wait_until }}"
+            if [ -z "$WAIT_TARGET" ]; then
+              WAIT_TARGET="19:00"
+            fi
+          fi
+
+          if [ -n "$WAIT_TARGET" ]; then
+            python auto_bot.py --minutes 6 --workers 4 --publish-rss --wait-until "$WAIT_TARGET"
           else
             python auto_bot.py --minutes 6 --workers 4 --publish-rss
           fi
