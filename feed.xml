@@ -1,9 +1,22 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
   <channel>
     <title>The Islamic Ancients Daily Autopilot</title>
     <link>https://github.com/erenyeager555mc-cmyk/islamic-ancients-autopilot</link>
     <description>Automated daily non-prophet Islamic animated documentaries (Quran &amp; 4 famous Hadith books)</description>
     <language>hi</language>
+    <item>
+      <title>Juraij Abid Aur Masoom Bacche Ki Gawahi | 3 Bolne Wale Bacche | Islamic Story</title>
+      <description>Jaaniye Juraij Abid ki imaan afrooz dastan aur aisi 3 masoom bacchon ki gawahi jinhone jhoole me baat ki. Yeh waqia Sahih al-Bukhari 3436 aur Sahih Muslim 2550 se zikr kiya gaya hai. Islamic tareekh aur imani waqyaat ke liye subscribe karein @TheIslamicAncients ko!
+
+#IslamicStories #JuraijAbid #IslamicHistory</description>
+      <link>https://github.com/erenyeager555mc-cmyk/islamic-ancients-autopilot/releases/download/video-2026-12-08-1332/thumbnail.jpg</link>
+      <guid isPermaLink="false">video-2026-12-08-1332</guid>
+      <pubDate>Tue, 08 Dec 2026 13:32:07 +0000</pubDate>
+      <enclosure url="https://github.com/erenyeager555mc-cmyk/islamic-ancients-autopilot/releases/download/video-2026-12-08-1332/final_video.mp4" type="video/mp4" length="42796968" />
+      <media:thumbnail url="https://github.com/erenyeager555mc-cmyk/islamic-ancients-autopilot/releases/download/video-2026-12-08-1332/thumbnail.jpg" />
+      <thumbnail url="https://github.com/erenyeager555mc-cmyk/islamic-ancients-autopilot/releases/download/video-2026-12-08-1332/thumbnail.jpg" />
+      <tags>Juraij Abid, Masoom Bacche Ki Gawahi, 3 Speaking Infants, Islamic Documentary, Sahih Bukhari 3436, Sahih Muslim 2550, Bani Israel Story, Islamic Moral Story, TheIslamicAncients, Hindi Islamic Waqia, Juraij Miracles, Islamic History</tags>
+    </item>
   </channel>
 </rss>
