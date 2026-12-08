@@ -16,8 +16,11 @@ AUDIO_PATH = PROJECT_DIR / "voiceover.mp3"
 TIMINGS_PATH = PROJECT_DIR / "timings.json"
 ASS_PATH = PROJECT_DIR / "captions.ass"
 
-VOICE = "hi-IN-MadhurNeural"
+BANNED_VOICES = {"hi-IN-MadhurNeural"}
+VOICE = "hi-IN-SwaraNeural"  # Madhur is permanently banned; Gemini TTS (Charon) / ElevenLabs run first in tts_engine.py
 RATE = "+0%"
+if VOICE in BANNED_VOICES:
+    raise ValueError(f"Voice {VOICE} is permanently banned.")
 
 HIGHLIGHT_KEYWORDS = {
     "बादशाह", "ताकत", "ईमान", "तख्त", "अल्लाह", "असहाब-उल-उख़दूद",
