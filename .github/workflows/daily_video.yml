@@ -1,8 +1,13 @@
 name: Daily Islamic Ancients Autopilot
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.daily-trigger'
   schedule:
-    # 11:17 UTC = 16:47 IST (off-peak minute to avoid :00/:30 queue drops; waits until 7:00 PM IST)
+    # 11:17 UTC = 16:47 IST (off-peak fallback; waits until 7:00 PM IST)
     - cron: '17 11 * * *'
   repository_dispatch:
     types: [daily-video]
@@ -53,7 +58,7 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           ELEVENLABS_VOICE_ID: pNInz6obpgDQGcFmaJgB
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "repository_dispatch" ] || [ "${{ github.event_name }}" = "push" ]; then
             ALREADY_DONE=$(python -c "import datetime, email.utils, xml.etree.ElementTree as ET; from zoneinfo import ZoneInfo; ist = ZoneInfo('Asia/Kolkata'); today = datetime.datetime.now(ist).date(); items = ET.parse('feed.xml').findall('./channel/item'); pubs = [i.findtext('pubDate') for i in items if i.findtext('pubDate')]; print('1' if any((email.utils.parsedate_to_datetime(p).replace(tzinfo=datetime.timezone.utc) if email.utils.parsedate_to_datetime(p).tzinfo is None else email.utils.parsedate_to_datetime(p)).astimezone(ist).date() == today for p in pubs) else '0')")
             if [ "$ALREADY_DONE" = "1" ]; then
               echo "Today's automated video is already in feed.xml — skipping duplicate run."
@@ -62,7 +67,7 @@ jobs:
           fi
 
           WAIT_TARGET="${{ github.event.inputs.wait_until }}"
-          if [ -z "$WAIT_TARGET" ] && { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "repository_dispatch" ]; }; then
+          if [ -z "$WAIT_TARGET" ] && { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "repository_dispatch" ] || [ "${{ github.event_name }}" = "push" ]; }; then
             WAIT_TARGET="${{ github.event.client_payload.wait_until }}"
             if [ -z "$WAIT_TARGET" ]; then
               WAIT_TARGET="19:00"
