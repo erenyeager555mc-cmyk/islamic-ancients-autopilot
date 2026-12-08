@@ -10,5 +10,5 @@
    - **Sunan Abu Dawood**
    - **Jami at-Tirmidhi**
    *(Do not use weak narrations, unverified internet stories, or sources outside the Quran and these 4 famous Hadith collections.)*
-4. **Script & Voiceover:** Generate the continuous Devanagari script via ChatGPT (Prompt 2), voiceover via ElevenLabs (`Adam - American, Dark and Tough`), align captions & scenes to acoustic pauses, and mix non-musical SFX only (no BGM).
+4. **Script & Voiceover:** Generate the continuous Devanagari script via prompt/research engine, voiceover via **ElevenLabs (`Adam`) when `ELEVENLABS_API_KEY` + credits are configured, or Gemini 3.8 Flash TTS (`Charon` deep Hindi documentary narrator)**, align captions & scenes to acoustic pauses, and mix non-musical SFX only (no BGM). **NEVER use Microsoft Edge `"Madhur"` (`hi-IN-MadhurNeural`) voice.**
 5. **YouTube Upload Visibility:** Always upload and publish videos as **Public** on `@TheIslamicAncients` unless explicitly told otherwise.
