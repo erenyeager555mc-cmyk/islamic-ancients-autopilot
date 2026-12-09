@@ -1,0 +1,15 @@
+name: Trigger Probe
+on:
+  push:
+    branches: [main]
+    paths: ['.probe-trigger']
+  workflow_run:
+    workflows: ["pages-build-deployment"]
+    types: [completed]
+  page_build:
+  deployment_status:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "FIRED event=${{ github.event_name }} sha=${{ github.sha }}"
