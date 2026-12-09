@@ -1,15 +1,27 @@
 name: Trigger Probe
 on:
   push:
-    branches: [main]
-    paths: ['.probe-trigger']
-  workflow_run:
-    workflows: ["pages-build-deployment"]
-    types: [completed]
-  page_build:
-  deployment_status:
+    branches:
+      - main
+    paths:
+      - '.probe-trigger'
+  schedule:
+    - cron: '17 11 * * *'
+  repository_dispatch:
+    types: [probe-video]
+  workflow_dispatch:
+    inputs:
+      wait_until:
+        description: 'test'
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: trigger-probe-test
+  cancel-in-progress: false
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "FIRED event=${{ github.event_name }} sha=${{ github.sha }}"
+      - run: echo "FIRED event=${{ github.event_name }} wait=${{ github.event.inputs.wait_until }}${{ github.event.client_payload.wait_until }}"
